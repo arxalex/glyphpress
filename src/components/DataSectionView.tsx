@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  CheckCircle2,
   Download,
   FileSpreadsheet,
   Trash2,
@@ -42,28 +41,43 @@ interface DataSectionViewProps {
   onNext: () => void;
 }
 
-function MiniSymbolThumb({ value, code }: { value: string; code: CodeSettings }) {
+interface OpenErrorTooltip {
+  id: string;
+  message: string;
+  top: number;
+  left: number;
+  placement: 'top' | 'bottom';
+}
+
+const THUMB_MAX_HEIGHT = 28;
+const THUMB_MAX_WIDTH = 160;
+
+function MiniSymbolThumb({ canvas }: { canvas: HTMLCanvasElement | null }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     host.innerHTML = '';
-    const res = renderRawSymbolCanvas(value, code);
-    if (!res.canvas) return;
-    const clone = document.createElement('canvas');
-    clone.width = res.canvas.width;
-    clone.height = res.canvas.height;
-    const ctx = clone.getContext('2d');
-    ctx?.drawImage(res.canvas, 0, 0);
-    clone.style.maxHeight = '28px';
-    clone.style.maxWidth = '68px';
-    clone.style.width = 'auto';
-    clone.style.height = 'auto';
-    host.appendChild(clone);
-  }, [value, code]);
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return;
 
-  return <div ref={hostRef} className="flex h-8 w-18 items-center justify-center" />;
+    const scale = Math.min(THUMB_MAX_HEIGHT / canvas.height, THUMB_MAX_WIDTH / canvas.width);
+    const displayW = Math.max(16, Math.round(canvas.width * scale));
+    const displayH = Math.max(12, Math.round(canvas.height * scale));
+
+    const clone = document.createElement('canvas');
+    clone.width = canvas.width;
+    clone.height = canvas.height;
+    const ctx = clone.getContext('2d');
+    ctx?.drawImage(canvas, 0, 0);
+    clone.style.width = `${displayW}px`;
+    clone.style.height = `${displayH}px`;
+    clone.style.display = 'block';
+    clone.style.imageRendering = 'pixelated';
+    host.appendChild(clone);
+  }, [canvas]);
+
+  return <div ref={hostRef} className="inline-flex min-h-7 items-center justify-center align-middle" />;
 }
 
 export function DataSectionView({
@@ -90,14 +104,102 @@ export function DataSectionView({
   onNext,
 }: DataSectionViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const activeErrorTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [openError, setOpenError] = useState<OpenErrorTooltip | null>(null);
   const showNextButton = items.length > 0;
 
   const annotated = useMemo(() => {
-    return items.map((item) => ({
-      item,
-      error: validateValueForSymbology(item.value, code.category, code.barcodeSubtype),
-    }));
-  }, [items, code.category, code.barcodeSubtype]);
+    return items.map((item) => {
+      const validationError = validateValueForSymbology(
+        item.value,
+        code.category,
+        code.barcodeSubtype
+      );
+      if (validationError) {
+        return { item, error: validationError, canvas: null as HTMLCanvasElement | null };
+      }
+      if (typeof document === 'undefined') {
+        return { item, error: null as string | null, canvas: null as HTMLCanvasElement | null };
+      }
+      const rendered = renderRawSymbolCanvas(item.value, code);
+      return { item, error: rendered.error, canvas: rendered.canvas };
+    });
+  }, [items, code]);
+
+  useEffect(() => {
+    if (!openError) return;
+    const stillValid = annotated.some(
+      (entry) => entry.item.id === openError.id && entry.error === openError.message
+    );
+    if (!stillValid) {
+      setOpenError(null);
+      activeErrorTriggerRef.current = null;
+    }
+  }, [annotated, openError]);
+
+  useEffect(() => {
+    if (!openError) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (
+        tooltipRef.current?.contains(target) ||
+        activeErrorTriggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setOpenError(null);
+      activeErrorTriggerRef.current = null;
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenError(null);
+        activeErrorTriggerRef.current = null;
+      }
+    };
+
+    const handleDismiss = () => {
+      setOpenError(null);
+      activeErrorTriggerRef.current = null;
+    };
+
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleDismiss, true);
+    window.addEventListener('resize', handleDismiss);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleDismiss, true);
+      window.removeEventListener('resize', handleDismiss);
+    };
+  }, [openError]);
+
+  const handleToggleErrorTooltip = (
+    id: string,
+    message: string,
+    triggerEl: HTMLButtonElement
+  ) => {
+    if (openError?.id === id) {
+      setOpenError(null);
+      activeErrorTriggerRef.current = null;
+      return;
+    }
+
+    const rect = triggerEl.getBoundingClientRect();
+    const halfMaxWidth = 136;
+    const clampedLeft = Math.min(
+      Math.max(rect.left + rect.width / 2, halfMaxWidth),
+      Math.max(halfMaxWidth, window.innerWidth - halfMaxWidth)
+    );
+    const placement: 'top' | 'bottom' = rect.top > 96 ? 'top' : 'bottom';
+    const top = placement === 'top' ? rect.top - 8 : rect.bottom + 8;
+
+    activeErrorTriggerRef.current = triggerEl;
+    setOpenError({ id, message, top, left: clampedLeft, placement });
+  };
 
   const handleFileSelected = (file: File) => {
     const reader = new FileReader();
@@ -327,24 +429,39 @@ export function DataSectionView({
               <table className="w-full border-collapse text-left text-sm">
                 <thead className="sticky top-0 z-10 bg-neutral-50">
                   <tr className="border-b border-neutral-200 text-xs font-semibold text-neutral-600">
-                    <th className="w-12 px-4 py-2.5">#</th>
-                    <th className="w-24 px-3 py-2.5">Code</th>
-                    <th className="px-3 py-2.5">Value</th>
-                    <th className="px-3 py-2.5">Status</th>
-                    <th className="w-20 px-4 py-2.5 text-right" aria-label="Actions" />
+                    <th className="w-px whitespace-nowrap px-3.5 py-2.5 text-center">№</th>
+                    <th
+                      data-testid="entries-code-col"
+                      className="w-px whitespace-nowrap px-3 py-2.5 text-center"
+                    >
+                      Code
+                    </th>
+                    <th className="px-3 py-2.5 text-center">Value</th>
+                    <th className="w-px whitespace-nowrap px-3.5 py-2.5 text-center" aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
-                  {annotated.map(({ item, error }) => (
+                  {annotated.map(({ item, error, canvas }) => (
                     <tr key={item.id} className="hover:bg-neutral-50">
-                      <td className="px-4 py-2.5 font-mono text-xs text-neutral-500 tabular-nums">
-                        {String(item.index + 1).padStart(3, '0')}
+                      <td className="w-px whitespace-nowrap px-3.5 py-2.5 text-center font-mono text-xs text-neutral-500 tabular-nums">
+                        {item.index + 1}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="w-px whitespace-nowrap px-3 py-2 text-center">
                         {error ? (
-                          <span className="text-xs text-neutral-400">—</span>
+                          <button
+                            type="button"
+                            onClick={(e) =>
+                              handleToggleErrorTooltip(item.id, error, e.currentTarget)
+                            }
+                            aria-label={`Error details for row ${item.index + 1}`}
+                            aria-expanded={openError?.id === item.id}
+                            data-testid={`row-error-btn-${item.index + 1}`}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30"
+                          >
+                            <AlertCircle className="h-4 w-4" aria-hidden="true" />
+                          </button>
                         ) : (
-                          <MiniSymbolThumb value={item.value} code={code} />
+                          <MiniSymbolThumb canvas={canvas} />
                         )}
                       </td>
                       <td className="max-w-[240px] px-3 py-2.5">
@@ -357,20 +474,7 @@ export function DataSectionView({
                           </p>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-xs">
-                        {error ? (
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-950">
-                            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>{error}</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-neutral-600">
-                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>Valid</span>
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="w-px whitespace-nowrap px-3.5 py-2.5 text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
@@ -399,6 +503,20 @@ export function DataSectionView({
           )}
         </section>
       </div>
+
+      {openError && (
+        <div
+          ref={tooltipRef}
+          role="tooltip"
+          data-testid="error-tooltip"
+          style={{ top: openError.top, left: openError.left }}
+          className={`fixed z-50 max-w-[260px] -translate-x-1/2 rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-left text-xs leading-relaxed text-white shadow-lg ${
+            openError.placement === 'top' ? '-translate-y-full' : ''
+          }`}
+        >
+          {openError.message}
+        </div>
+      )}
 
       {showNextButton && (
         <div className="no-print pointer-events-none sticky bottom-[50px] z-20 mt-6 flex w-full justify-center">
