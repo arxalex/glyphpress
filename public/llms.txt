@@ -1,0 +1,23 @@
+# GlyphPress
+
+> Free, browser-based batch generator for Data Matrix, QR codes, and 1D barcodes from pasted lists or CSV files, with export to A4/A5 PDF print sheets, single combined images, or individual PNG/SVG ZIP archives.
+
+## Overview
+
+GlyphPress runs 100% client-side in the browser—no files, serial numbers, or CSV data are uploaded to any server. Users can paste newline-separated text (one line per code) or upload CSV/TSV/TXT spreadsheets with selectable code and caption columns, customize physical dimensions in millimeters or pixels at 150/300 DPI, preview layouts live, and export print-ready files.
+
+## Supported Symbologies
+
+- **Data Matrix** (ECC 200): Square industrial 2D matrix codes for serial numbers, PCB/asset labels, and dense alphanumeric payloads.
+- **QR Code**: Standard 2D QR codes with configurable error correction levels (L, M, Q, H).
+- **1D Linear Barcodes**: Code 128, Code 39, EAN-13, UPC-A, and ITF-14 with live format validation and optional human-readable captions.
+
+## Output & Export Formats
+
+- **Print Sheet**: Multi-page A4, A5, A6, US Letter, US Legal, and 4×6" thermal label sheets in Portrait or Landscape with customizable margins, column/row gaps, dashed cut guides, and grid centering. Exports to vector-crisp PDF, high-DPI PNG/ZIP, or direct print.
+- **One Image**: Combines the entire batch into a single composite PNG or SVG image with configurable columns, gap, padding, and white or transparent background.
+- **Per Code**: Generates one standalone PNG or SVG image per entry, downloadable individually or bundled in a single ZIP archive named by code value.
+
+## Author
+
+- [arxalex.com](https://arxalex.com): Creator website

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, type ChangeEvent, type DragEvent } from 'react';
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Download,
   FileSpreadsheet,
-  Search,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -16,7 +16,6 @@ import type {
   ParsedCsvData,
 } from '../types/batch';
 import { renderRawSymbolCanvas } from '../utils/barcodeRenderer';
-import { SAMPLE_BATCHES, SAMPLE_CSV_CONTENT } from '../utils/batchParser';
 import { validateValueForSymbology } from '../utils/layoutEngine';
 
 interface DataSectionViewProps {
@@ -40,6 +39,7 @@ interface DataSectionViewProps {
   singleFormat: ExportImageFormat;
   onRemoveItem: (index: number) => void;
   onDownloadItem: (item: BatchItem, format: ExportImageFormat) => void;
+  onNext: () => void;
 }
 
 function MiniSymbolThumb({ value, code }: { value: string; code: CodeSettings }) {
@@ -87,10 +87,10 @@ export function DataSectionView({
   singleFormat,
   onRemoveItem,
   onDownloadItem,
+  onNext,
 }: DataSectionViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'valid' | 'error'>('all');
+  const showNextButton = items.length > 0;
 
   const annotated = useMemo(() => {
     return items.map((item) => ({
@@ -98,26 +98,6 @@ export function DataSectionView({
       error: validateValueForSymbology(item.value, code.category, code.barcodeSubtype),
     }));
   }, [items, code.category, code.barcodeSubtype]);
-
-  const errorCount = useMemo(
-    () => annotated.filter((entry) => entry.error !== null).length,
-    [annotated]
-  );
-
-  const validCount = items.length - errorCount;
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return annotated.filter(({ item, error }) => {
-      if (statusFilter === 'valid' && error) return false;
-      if (statusFilter === 'error' && !error) return false;
-      if (!q) return true;
-      return (
-        item.value.toLowerCase().includes(q) ||
-        (item.label && item.label.toLowerCase().includes(q))
-      );
-    });
-  }, [annotated, query, statusFilter]);
 
   const handleFileSelected = (file: File) => {
     const reader = new FileReader();
@@ -143,39 +123,25 @@ export function DataSectionView({
     if (file) handleFileSelected(file);
   };
 
-  const formatName =
-    code.category === 'datamatrix'
-      ? 'Data Matrix'
-      : code.category === 'qrcode'
-        ? 'QR Code'
-        : code.barcodeSubtype.toUpperCase();
-
   return (
-    <main className="mx-auto max-w-[1380px] px-4 sm:px-6 py-6 sm:py-8">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Batch Data</h1>
-        <p className="mt-1 text-sm text-slate-600 tabular-nums">
-          Paste one code per line or upload a CSV file, then verify valid entries before formatting.
-        </p>
-      </div>
-
+    <main className="mx-auto w-full max-w-[1380px] px-4 sm:px-6 py-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         {/* Left Column: Paste Text or Upload CSV */}
         <section
           aria-label="Input source"
-          className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-5"
+          className="rounded-xl border border-neutral-200 bg-white p-5 lg:col-span-5"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-900">Input Source</h2>
-            <span className="font-mono text-xs text-slate-500 tabular-nums">
-              {items.length} {items.length === 1 ? 'code' : 'codes'}
+            <h2 className="text-sm font-semibold text-neutral-950">Input</h2>
+            <span className="font-mono text-xs text-neutral-500 tabular-nums">
+              {items.length}
             </span>
           </div>
 
           <div
             role="tablist"
             aria-label="Input method"
-            className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1"
+            className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-neutral-100 p-1"
           >
             {(
               [
@@ -191,10 +157,10 @@ export function DataSectionView({
                   type="button"
                   aria-selected={active}
                   onClick={() => onChangeInputMode(tab.id)}
-                  className={`rounded-md px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`rounded-md px-3 py-2 text-base font-medium transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-neutral-950 shadow-xs'
+                      : 'text-neutral-600 hover:text-neutral-950'
                   }`}
                 >
                   {tab.label}
@@ -207,9 +173,9 @@ export function DataSectionView({
             <div>
               <label
                 htmlFor="batch-text-input"
-                className="mb-1.5 block text-xs font-medium text-slate-600"
+                className="mb-1.5 block text-xs font-medium text-neutral-600"
               >
-                New line = new code
+                One per line
               </label>
               <textarea
                 id="batch-text-input"
@@ -217,8 +183,8 @@ export function DataSectionView({
                 onChange={(e) => onChangeRawText(e.target.value)}
                 rows={13}
                 spellCheck={false}
-                placeholder={'Paste numbers or text here...\nEach new line becomes a separate code'}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 font-mono text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/15"
+                placeholder={'Paste values here...\nOne per line'}
+                className="w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3 font-mono text-base leading-relaxed text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
               />
             </div>
           ) : (
@@ -226,7 +192,7 @@ export function DataSectionView({
               <div
                 onDrop={handleDrop}
                 onDragOver={(e) => e.preventDefault()}
-                className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-5 py-7 text-center transition-colors hover:border-slate-400"
+                className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-5 py-8 text-center transition-colors hover:border-neutral-400"
               >
                 <input
                   ref={fileInputRef}
@@ -238,37 +204,23 @@ export function DataSectionView({
                   aria-hidden="true"
                   tabIndex={-1}
                 />
-                <Upload className="mx-auto mb-2.5 h-6 w-6 text-slate-400" aria-hidden="true" />
-                <p className="text-sm font-medium text-slate-800">
-                  Drop a CSV, TSV, or TXT file here
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Supports multi-column spreadsheets with selectable code and caption columns
-                </p>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 whitespace-nowrap"
-                  >
-                    Choose CSV File
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onLoadCsvText(SAMPLE_CSV_CONTENT, 'warehouse_inventory.csv')}
-                    className="rounded-lg px-3 py-2 text-xs font-medium text-[#1D4ED8] hover:bg-[#1D4ED8]/5 whitespace-nowrap"
-                  >
-                    Load sample CSV
-                  </button>
-                </div>
+                <Upload className="mx-auto mb-2.5 h-5 w-5 text-neutral-400" aria-hidden="true" />
+                <p className="text-sm font-medium text-neutral-800">Drop CSV, TSV, or TXT</p>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="mt-3 rounded-lg bg-neutral-950 px-4 py-2.5 text-base font-medium text-white hover:bg-neutral-800 whitespace-nowrap"
+                >
+                  Choose file
+                </button>
               </div>
 
               {csvData && (
-                <div className="space-y-3.5 rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                <div className="space-y-3.5 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <FileSpreadsheet className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-                      <span className="truncate font-mono text-xs font-semibold text-slate-800">
+                      <FileSpreadsheet className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
+                      <span className="truncate font-mono text-xs font-semibold text-neutral-900">
                         {csvData.fileName}
                       </span>
                     </div>
@@ -276,27 +228,27 @@ export function DataSectionView({
                       type="button"
                       onClick={onClearCsv}
                       aria-label="Remove CSV file"
-                      className="rounded p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                      className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <label className="flex items-center gap-2 text-xs text-slate-700">
+                  <label className="flex items-center gap-2 text-xs text-neutral-700">
                     <input
                       type="checkbox"
                       checked={csvHasHeader}
                       onChange={(e) => onChangeCsvHasHeader(e.target.checked)}
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                      className="h-3.5 w-3.5 rounded border-neutral-300"
                     />
-                    <span>First row contains column headers</span>
+                    <span>Header row</span>
                   </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label
                         htmlFor="csv-value-col"
-                        className="mb-1 block text-xs font-medium text-slate-600"
+                        className="mb-1 block text-xs font-medium text-neutral-600"
                       >
                         Code column
                       </label>
@@ -304,7 +256,7 @@ export function DataSectionView({
                         id="csv-value-col"
                         value={csvValueCol}
                         onChange={(e) => onChangeCsvValueCol(Number(e.target.value))}
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-[#1D4ED8] focus:outline-none"
+                        className="w-full rounded-md border border-neutral-200 bg-white px-2.5 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none"
                       >
                         {csvData.headers.map((header, idx) => (
                           <option key={idx} value={idx}>
@@ -317,7 +269,7 @@ export function DataSectionView({
                     <div>
                       <label
                         htmlFor="csv-label-col"
-                        className="mb-1 block text-xs font-medium text-slate-600"
+                        className="mb-1 block text-xs font-medium text-neutral-600"
                       >
                         Caption column
                       </label>
@@ -327,7 +279,7 @@ export function DataSectionView({
                         onChange={(e) =>
                           onChangeCsvLabelCol(e.target.value === '' ? null : Number(e.target.value))
                         }
-                        className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-[#1D4ED8] focus:outline-none"
+                        className="w-full rounded-md border border-neutral-200 bg-white px-2.5 py-2 text-base text-neutral-900 focus:border-neutral-900 focus:outline-none"
                       >
                         <option value="">Same as code</option>
                         {csvData.headers.map((header, idx) => (
@@ -343,143 +295,76 @@ export function DataSectionView({
             </div>
           )}
 
-          <label className="mt-4 flex items-center gap-2 text-xs text-slate-600">
+          <label className="mt-4 flex items-center gap-2 text-xs text-neutral-600">
             <input
               type="checkbox"
               checked={deduplicate}
               onChange={(e) => onChangeDeduplicate(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+              className="h-3.5 w-3.5 rounded border-neutral-300"
             />
-            <span>Remove duplicate values automatically</span>
+            <span>Remove duplicates</span>
           </label>
         </section>
 
-        {/* Right Column: Live Parsed Queue + Validation (Valid / Errors) */}
+        {/* Right Column: Clean Entries List */}
         <section
-          aria-label="Parsed codes and validation"
-          className="rounded-xl border border-slate-200 bg-white lg:col-span-7 overflow-hidden"
+          aria-label="Parsed entries"
+          className="rounded-xl border border-neutral-200 bg-white lg:col-span-7 overflow-hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Parsed Entries &amp; Validation</h2>
-              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
-                Format: {formatName} · {validCount} valid ·{' '}
-                <span className={errorCount > 0 ? 'font-medium text-red-600' : ''}>
-                  {errorCount} {errorCount === 1 ? 'error' : 'errors'}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter codes..."
-                  aria-label="Filter batch codes"
-                  className="w-44 rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1D4ED8] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <div
-                role="group"
-                aria-label="Filter by validation status"
-                className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5"
-              >
-                {(
-                  [
-                    { id: 'all', label: `All (${items.length})` },
-                    { id: 'valid', label: `Valid (${validCount})` },
-                    { id: 'error', label: `Errors (${errorCount})` },
-                  ] as const
-                ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setStatusFilter(f.id)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap tabular-nums ${
-                      statusFilter === f.id
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-5 py-4">
+            <h2 className="text-sm font-semibold text-neutral-950">Entries</h2>
+            <span className="font-mono text-xs text-neutral-500 tabular-nums">
+              {items.length}
+            </span>
           </div>
 
           {items.length === 0 ? (
-            <div className="px-6 py-14 text-center">
-              <p className="text-sm font-medium text-slate-800">No entries loaded yet</p>
-              <p className="mt-1 text-xs text-slate-500">
-                {inputMode === 'csv'
-                  ? 'Upload a CSV file or load the sample CSV on the left to populate your batch.'
-                  : 'Paste one code per line on the left or load a sample dataset.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (inputMode === 'csv') {
-                    onLoadCsvText(SAMPLE_CSV_CONTENT, 'warehouse_inventory.csv');
-                  } else {
-                    onChangeRawText(SAMPLE_BATCHES.serials.text);
-                  }
-                }}
-                className="mt-4 rounded-lg bg-[#1D4ED8] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E40AF]"
-              >
-                {inputMode === 'csv' ? 'Load sample CSV' : 'Load sample batch'}
-              </button>
+            <div className="px-6 py-16 text-center">
+              <p className="text-sm text-neutral-500">No entries</p>
             </div>
           ) : (
             <div className="max-h-[540px] overflow-auto">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="sticky top-0 z-10 bg-slate-50">
-                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <thead className="sticky top-0 z-10 bg-neutral-50">
+                  <tr className="border-b border-neutral-200 text-xs font-semibold text-neutral-600">
                     <th className="w-12 px-4 py-2.5">#</th>
                     <th className="w-24 px-3 py-2.5">Code</th>
-                    <th className="px-3 py-2.5">Value &amp; Caption</th>
+                    <th className="px-3 py-2.5">Value</th>
                     <th className="px-3 py-2.5">Status</th>
-                    <th className="w-24 px-4 py-2.5 text-right">Actions</th>
+                    <th className="w-20 px-4 py-2.5 text-right" aria-label="Actions" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filtered.map(({ item, error }) => (
-                    <tr key={item.id} className="hover:bg-slate-50/80">
-                      <td className="px-4 py-2.5 font-mono text-xs text-slate-500 tabular-nums">
+                <tbody className="divide-y divide-neutral-100">
+                  {annotated.map(({ item, error }) => (
+                    <tr key={item.id} className="hover:bg-neutral-50">
+                      <td className="px-4 py-2.5 font-mono text-xs text-neutral-500 tabular-nums">
                         {String(item.index + 1).padStart(3, '0')}
                       </td>
                       <td className="px-3 py-2">
                         {error ? (
-                          <span className="text-xs text-slate-400">—</span>
+                          <span className="text-xs text-neutral-400">—</span>
                         ) : (
                           <MiniSymbolThumb value={item.value} code={code} />
                         )}
                       </td>
                       <td className="max-w-[240px] px-3 py-2.5">
-                        <p className="truncate font-mono text-xs font-medium text-slate-900" title={item.value}>
+                        <p className="truncate font-mono text-xs font-medium text-neutral-950" title={item.value}>
                           {item.value}
                         </p>
                         {item.label && item.label !== item.value && (
-                          <p className="truncate text-[11px] text-slate-500" title={item.label}>
+                          <p className="truncate text-[11px] text-neutral-500" title={item.label}>
                             {item.label}
                           </p>
                         )}
                       </td>
                       <td className="px-3 py-2.5 text-xs">
                         {error ? (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-red-700">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-neutral-950">
                             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>{error}</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1.5 text-neutral-600">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                             <span>Valid</span>
                           </span>
@@ -492,7 +377,7 @@ export function DataSectionView({
                             disabled={Boolean(error)}
                             onClick={() => onDownloadItem(item, singleFormat)}
                             aria-label={`Download ${item.value}`}
-                            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-35"
+                            className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-35"
                           >
                             <Download className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -500,7 +385,7 @@ export function DataSectionView({
                             type="button"
                             onClick={() => onRemoveItem(item.index)}
                             aria-label={`Remove ${item.value}`}
-                            className="rounded-md p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                            className="rounded-md p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -508,19 +393,26 @@ export function DataSectionView({
                       </td>
                     </tr>
                   ))}
-                  {filtered.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">
-                        No matching entries found for the current filter.
-                      </td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
             </div>
           )}
         </section>
       </div>
+
+      {showNextButton && (
+        <div className="no-print pointer-events-none sticky bottom-[50px] z-20 mt-6 flex w-full justify-center">
+          <button
+            type="button"
+            onClick={onNext}
+            data-testid="data-next-btn"
+            className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-lg bg-neutral-950 px-6 text-base font-medium text-white shadow-[0_8px_24px_rgba(0,0,0,0.24)] transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+          >
+            <span>Next</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </main>
   );
 }

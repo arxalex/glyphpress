@@ -39,6 +39,13 @@ export const PAPER_SPECS: Record<PaperFormatId, PaperSpec> = {
     widthMm: 101.6,
     heightMm: 152.4,
   },
+  custom: {
+    id: 'custom',
+    name: 'Custom',
+    shortLabel: 'Custom',
+    widthMm: 100,
+    heightMm: 150,
+  },
 };
 
 export const MM_PER_INCH = 25.4;
@@ -58,9 +65,16 @@ export function isSquareSymbology(category: SymbologyCategory): boolean {
 
 export function getOrientedPaperSize(
   paperId: PaperFormatId,
-  orientation: PaperOrientation
+  orientation: PaperOrientation,
+  customWidthMm?: number,
+  customHeightMm?: number
 ): { widthMm: number; heightMm: number } {
   const spec = PAPER_SPECS[paperId];
+  if (paperId === 'custom') {
+    const widthMm = Math.min(1000, Math.max(20, Number(customWidthMm) || spec.widthMm));
+    const heightMm = Math.min(1000, Math.max(20, Number(customHeightMm) || spec.heightMm));
+    return { widthMm, heightMm };
+  }
   if (orientation === 'landscape') {
     return { widthMm: spec.heightMm, heightMm: spec.widthMm };
   }
@@ -130,7 +144,9 @@ export function computeSheetLayout(
 ): SheetLayoutPlan {
   const { widthMm: paperWidthMm, heightMm: paperHeightMm } = getOrientedPaperSize(
     sheet.paperId,
-    sheet.orientation
+    sheet.orientation,
+    sheet.customWidthMm,
+    sheet.customHeightMm
   );
 
   const marginMm = Math.max(0, sheet.marginMm);

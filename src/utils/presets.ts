@@ -1,12 +1,14 @@
 import type { PresetConfig } from '../types/batch';
 import { SAMPLE_BATCHES } from './batchParser';
 
+export const PRIMARY_PRESET_COUNT = 3;
+
 export const STUDIO_PRESETS: PresetConfig[] = [
   {
     id: 'a4-datamatrix-pcb',
-    title: 'A4 Data Matrix Serial Sheet',
-    summary: 'Compact 24 mm square Data Matrix labels with cut guides for hardware and PCB serialization.',
-    specs: 'A4 Portrait · 24 × 24 mm · 300 DPI · Cut guides',
+    title: 'A4 Data Matrix',
+    summary: '',
+    specs: 'A4 · 24 mm · 300 DPI',
     outputMode: 'sheet',
     code: {
       category: 'datamatrix',
@@ -28,10 +30,64 @@ export const STUDIO_PRESETS: PresetConfig[] = [
     },
   },
   {
+    id: 'a4-qr-sheet',
+    title: 'A4 QR Codes',
+    summary: '',
+    specs: 'A4 · 34 mm · EC M',
+    outputMode: 'sheet',
+    code: {
+      category: 'qrcode',
+      unit: 'mm',
+      dpi: 300,
+      widthMm: 34,
+      quietZoneMm: 2.5,
+      showLabel: true,
+      labelFontSizePt: 8,
+      ecLevel: 'M',
+    },
+    sheet: {
+      paperId: 'a4',
+      orientation: 'portrait',
+      marginMm: 12,
+      gapXMm: 6,
+      gapYMm: 6,
+      showCutGuides: true,
+      centerGrid: true,
+    },
+    sampleText: SAMPLE_BATCHES.urls.text,
+  },
+  {
+    id: 'a4-barcode-code128',
+    title: 'A4 Barcodes',
+    summary: '',
+    specs: 'A4 · 52 × 20 mm · Code 128',
+    outputMode: 'sheet',
+    code: {
+      category: 'barcode',
+      barcodeSubtype: 'code128',
+      unit: 'mm',
+      dpi: 300,
+      widthMm: 52,
+      heightMm: 20,
+      quietZoneMm: 3,
+      showLabel: true,
+      labelFontSizePt: 9,
+    },
+    sheet: {
+      paperId: 'a4',
+      orientation: 'portrait',
+      marginMm: 12,
+      gapXMm: 6,
+      gapYMm: 6,
+      showCutGuides: true,
+      centerGrid: true,
+    },
+  },
+  {
     id: 'a5-qr-inventory',
-    title: 'A5 QR Asset Tag Sheet',
-    summary: 'Medium 34 mm QR codes formatted onto half-size A5 sheets for equipment and bin tagging.',
-    specs: 'A5 Portrait · 34 × 34 mm · EC Level M · Cut guides',
+    title: 'A5 QR Sheet',
+    summary: '',
+    specs: 'A5 · 34 mm · EC M',
     outputMode: 'sheet',
     code: {
       category: 'qrcode',
@@ -56,9 +112,9 @@ export const STUDIO_PRESETS: PresetConfig[] = [
   },
   {
     id: 'thermal-4x6-code128',
-    title: '4×6" Shipping Barcode Labels',
-    summary: 'Wide Code 128 linear barcodes sized for direct 4×6 inch thermal label printers.',
-    specs: '4×6" Thermal · 76 × 22 mm · Code 128',
+    title: '4×6" Code 128',
+    summary: '',
+    specs: '4×6" · 76 × 22 mm',
     outputMode: 'sheet',
     code: {
       category: 'barcode',
@@ -83,9 +139,9 @@ export const STUDIO_PRESETS: PresetConfig[] = [
   },
   {
     id: 'a4-ean13-retail',
-    title: 'A4 Retail EAN-13 Stickers',
-    summary: 'Standard retail EAN-13 barcodes arranged in a clean printable sticker grid.',
-    specs: 'A4 Portrait · 42 × 20 mm · EAN-13 · 300 DPI',
+    title: 'A4 EAN-13',
+    summary: '',
+    specs: 'A4 · 42 × 20 mm',
     outputMode: 'sheet',
     code: {
       category: 'barcode',
@@ -111,9 +167,9 @@ export const STUDIO_PRESETS: PresetConfig[] = [
   },
   {
     id: 'combined-contact-sheet',
-    title: 'One Image Contact Sheet',
-    summary: 'Packs the entire batch into a single high-resolution PNG or SVG composite image.',
-    specs: 'Single Combined Image · 220 × 220 px · Auto Grid',
+    title: 'One Image Grid',
+    summary: '',
+    specs: 'QR · 220 px · 4 cols',
     outputMode: 'combined',
     code: {
       category: 'qrcode',
@@ -130,13 +186,14 @@ export const STUDIO_PRESETS: PresetConfig[] = [
       gapPx: 20,
       paddingPx: 28,
       background: 'white',
+      format: 'png',
     },
   },
   {
     id: 'individual-zip-pack',
-    title: 'Single Image per Code (ZIP)',
-    summary: 'Generates one standalone crisp PNG or SVG file per entry, named automatically by code.',
-    specs: 'Individual Files · 320 × 320 px · PNG/SVG ZIP',
+    title: 'Per Code ZIP',
+    summary: '',
+    specs: 'Data Matrix · 320 px',
     outputMode: 'single',
     code: {
       category: 'datamatrix',

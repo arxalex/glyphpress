@@ -6,6 +6,7 @@ import type {
   CodeSettings,
   CombinedLayoutPlan,
   CombinedSettings,
+  ExportImageFormat,
   SheetLayoutPlan,
   SheetSettings,
 } from '../types/batch';
@@ -31,12 +32,18 @@ function triggerDownloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+function canvasToBlob(canvas: HTMLCanvasElement, format: 'png' | 'jpg' = 'png'): Promise<Blob> {
+  const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+  const quality = format === 'jpg' ? 0.94 : undefined;
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error('Failed to serialize canvas to PNG'));
-    }, 'image/png');
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error(`Failed to serialize canvas to ${format.toUpperCase()}`));
+      },
+      mime,
+      quality
+    );
   });
 }
 
@@ -48,7 +55,7 @@ export async function exportSheetPdf(
   code: CodeSettings,
   sheet: SheetSettings
 ): Promise<void> {
-  const orientation = sheet.orientation === 'landscape' ? 'landscape' : 'portrait';
+  const orientation = plan.paperWidthMm > plan.paperHeightMm ? 'landscape' : 'portrait';
   const doc = new jsPDF({
     orientation,
     unit: 'mm',
@@ -128,7 +135,10 @@ export async function exportSheetPdf(
     }
   }
 
-  const paperLabel = PAPER_SPECS[sheet.paperId].id;
+  const paperLabel =
+    sheet.paperId === 'custom'
+      ? `custom_${Math.round(plan.paperWidthMm)}x${Math.round(plan.paperHeightMm)}mm`
+      : PAPER_SPECS[sheet.paperId].id;
   doc.save(`glyphpress_${code.category}_${paperLabel}_${plan.pages.length}p.pdf`);
 }
 
@@ -142,7 +152,10 @@ export async function exportSheetPngs(
   sheet: SheetSettings
 ): Promise<void> {
   const dpi = code.dpi;
-  const paperLabel = PAPER_SPECS[sheet.paperId].id;
+  const paperLabel =
+    sheet.paperId === 'custom'
+      ? `custom_${Math.round(plan.paperWidthMm)}x${Math.round(plan.paperHeightMm)}mm`
+      : PAPER_SPECS[sheet.paperId].id;
 
   if (plan.pages.length === 1) {
     const canvas = renderSheetPageCanvas(plan, 0, code, sheet, dpi);
@@ -164,13 +177,13 @@ export async function exportSheetPngs(
 }
 
 /**
- * Exports all codes in one single combined PNG or SVG image.
+ * Exports all codes in one single combined PNG, JPG, or SVG image.
  */
 export async function exportCombinedImage(
   plan: CombinedLayoutPlan,
   code: CodeSettings,
   combined: CombinedSettings,
-  format: 'png' | 'svg'
+  format: ExportImageFormat
 ): Promise<void> {
   if (format === 'svg') {
     const svg = renderCombinedSvg(plan, code, combined);
@@ -179,18 +192,20 @@ export async function exportCombinedImage(
     return;
   }
 
-  const canvas = renderCombinedCanvas(plan, code, combined, 1);
-  const blob = await canvasToBlob(canvas);
-  triggerDownloadBlob(blob, `glyphpress_${code.category}_combined_${plan.cells.length}.png`);
+  const effectiveCombined: CombinedSettings =
+    format === 'jpg' ? { ...combined, background: 'white' } : combined;
+  const canvas = renderCombinedCanvas(plan, code, effectiveCombined, 1);
+  const blob = await canvasToBlob(canvas, format);
+  triggerDownloadBlob(blob, `glyphpress_${code.category}_combined_${plan.cells.length}.${format}`);
 }
 
 /**
- * Downloads a single code image immediately as PNG or SVG.
+ * Downloads a single code image immediately as PNG, JPG, or SVG.
  */
 export async function exportSingleItem(
   item: BatchItem,
   code: CodeSettings,
-  format: 'png' | 'svg',
+  format: ExportImageFormat,
   background: BackgroundStyle
 ): Promise<void> {
   const fileName = sanitizeFileName(item.value, item.index, format);
@@ -203,22 +218,24 @@ export async function exportSingleItem(
     return;
   }
 
-  const { canvas } = renderSingleCodeCanvas(item, code, background);
-  const blob = await canvasToBlob(canvas);
+  const effectiveBg: BackgroundStyle = format === 'jpg' ? 'white' : background;
+  const { canvas } = renderSingleCodeCanvas(item, code, effectiveBg);
+  const blob = await canvasToBlob(canvas, format);
   triggerDownloadBlob(blob, fileName);
 }
 
 /**
- * Bundles every code as its own standalone image (PNG or SVG) inside one ZIP archive.
+ * Bundles every code as its own standalone image (PNG, JPG, or SVG) inside one ZIP archive.
  */
 export async function exportAllSingleZip(
   items: BatchItem[],
   code: CodeSettings,
-  format: 'png' | 'svg',
+  format: ExportImageFormat,
   background: BackgroundStyle,
   onProgress?: (completed: number, total: number) => void
 ): Promise<void> {
   const zip = new JSZip();
+  const effectiveBg: BackgroundStyle = format === 'jpg' ? 'white' : background;
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -230,8 +247,8 @@ export async function exportAllSingleZip(
         zip.file(fileName, svg);
       }
     } else {
-      const { canvas } = renderSingleCodeCanvas(item, code, background);
-      const blob = await canvasToBlob(canvas);
+      const { canvas } = renderSingleCodeCanvas(item, code, effectiveBg);
+      const blob = await canvasToBlob(canvas, format);
       zip.file(fileName, blob);
     }
 

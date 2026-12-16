@@ -73,12 +73,38 @@ test('computeSheetLayout respects landscape orientation', () => {
   assert.equal(landscape.paperHeightMm, 148);
 });
 
+test('computeSheetLayout supports custom paper dimensions and clamping', () => {
+  const customWide = computeSheetLayout(sampleItems(12), baseCode, {
+    ...baseSheet,
+    paperId: 'custom',
+    orientation: 'landscape',
+    customWidthMm: 160,
+    customHeightMm: 90,
+    marginMm: 6,
+  });
+  assert.equal(customWide.paperWidthMm, 160);
+  assert.equal(customWide.paperHeightMm, 90);
+  assert.equal(customWide.fitsOnPaper, true);
+  assert.ok(customWide.columns >= 3);
+  assert.equal(customWide.totalPages, Math.ceil(12 / customWide.perPage));
+
+  const clamped = computeSheetLayout(sampleItems(1), baseCode, {
+    ...baseSheet,
+    paperId: 'custom',
+    customWidthMm: 5,
+    customHeightMm: 2000,
+  });
+  assert.equal(clamped.paperWidthMm, 20);
+  assert.equal(clamped.paperHeightMm, 1000);
+});
+
 test('computeCombinedLayout computes grid dimensions for single composite image', () => {
   const combined: CombinedSettings = {
     columns: 4,
     gapPx: 16,
     paddingPx: 24,
     background: 'white',
+    format: 'png',
   };
   const plan = computeCombinedLayout(sampleItems(10), { ...baseCode, unit: 'px', widthPx: 200, quietZoneMm: 0, showLabel: false }, combined);
   assert.equal(plan.columns, 4);

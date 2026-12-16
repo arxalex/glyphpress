@@ -6,13 +6,13 @@ export type BarcodeSubtype = 'code128' | 'code39' | 'ean13' | 'upca' | 'itf14';
 
 export type OutputMode = 'sheet' | 'combined' | 'single';
 
-export type PaperFormatId = 'a4' | 'a5' | 'a6' | 'letter' | 'legal' | 'thermal_4x6';
+export type PaperFormatId = 'a4' | 'a5' | 'a6' | 'letter' | 'legal' | 'thermal_4x6' | 'custom';
 
 export type PaperOrientation = 'portrait' | 'landscape';
 
 export type SizeUnit = 'mm' | 'px';
 
-export type ExportImageFormat = 'png' | 'svg';
+export type ExportImageFormat = 'png' | 'jpg' | 'svg';
 
 export type BackgroundStyle = 'white' | 'transparent';
 
@@ -62,6 +62,8 @@ export interface CodeSettings {
 export interface SheetSettings {
   paperId: PaperFormatId;
   orientation: PaperOrientation;
+  customWidthMm?: number;
+  customHeightMm?: number;
   marginMm: number;
   gapXMm: number;
   gapYMm: number;
@@ -74,6 +76,7 @@ export interface CombinedSettings {
   gapPx: number;
   paddingPx: number;
   background: BackgroundStyle;
+  format: ExportImageFormat;
 }
 
 export interface SingleSettings {

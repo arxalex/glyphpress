@@ -136,7 +136,7 @@ function drawLabelText(
   fontSizePx: number
 ) {
   ctx.save();
-  ctx.fillStyle = '#0F172A';
+  ctx.fillStyle = '#111111';
   ctx.font = `500 ${fontSizePx}px "IBM Plex Mono", ui-monospace, monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -161,17 +161,17 @@ function drawErrorPlaceholder(
   fontSizePx: number
 ) {
   ctx.save();
-  ctx.fillStyle = '#FEF2F2';
-  ctx.strokeStyle = '#DC2626';
+  ctx.fillStyle = '#F5F5F5';
+  ctx.strokeStyle = '#111111';
   ctx.lineWidth = Math.max(1, Math.round(fontSizePx * 0.1));
   ctx.fillRect(x, y, w, h);
   ctx.strokeRect(x, y, w, h);
 
-  ctx.fillStyle = '#B91C1C';
+  ctx.fillStyle = '#111111';
   ctx.font = `600 ${Math.max(9, Math.round(fontSizePx * 0.85))}px "Plus Jakarta Sans", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Invalid format', x + w / 2, y + h / 2);
+  ctx.fillText('Invalid', x + w / 2, y + h / 2);
   ctx.restore();
 }
 
@@ -290,7 +290,7 @@ export function renderSingleCodeSvg(
 
   const labelEl =
     code.showLabel && labelHeightPx > 0
-      ? `<text x="${totalW / 2}" y="${quietZonePx + codeHeightPx + quietZonePx * 0.35 + labelHeightPx / 2}" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono, monospace" font-size="${fontSizePx}" font-weight="500" fill="#0F172A">${escapeXml(caption)}</text>`
+      ? `<text x="${totalW / 2}" y="${quietZonePx + codeHeightPx + quietZonePx * 0.35 + labelHeightPx / 2}" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono, monospace" font-size="${fontSizePx}" font-weight="500" fill="#111111">${escapeXml(caption)}</text>`
       : '';
 
   return [
@@ -396,14 +396,14 @@ export function renderCombinedSvg(
       );
     } else {
       cellChunks.push(
-        `<rect x="${codeX}" y="${codeY}" width="${cell.codeWidthPx}" height="${cell.codeHeightPx}" fill="#FEF2F2" stroke="#DC2626"/>`
+        `<rect x="${codeX}" y="${codeY}" width="${cell.codeWidthPx}" height="${cell.codeHeightPx}" fill="#F5F5F5" stroke="#111111"/>`
       );
     }
 
     if (code.showLabel && cell.labelHeightPx > 0) {
       const caption = cell.item.label || cell.item.value;
       cellChunks.push(
-        `<text x="${cell.xPx + cell.cellWidthPx / 2}" y="${codeY + cell.codeHeightPx + quietZonePx * 0.3 + cell.labelHeightPx / 2}" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono, monospace" font-size="${fontSizePx}" font-weight="500" fill="#0F172A">${escapeXml(caption)}</text>`
+        `<text x="${cell.xPx + cell.cellWidthPx / 2}" y="${codeY + cell.codeHeightPx + quietZonePx * 0.3 + cell.labelHeightPx / 2}" text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono, monospace" font-size="${fontSizePx}" font-weight="500" fill="#111111">${escapeXml(caption)}</text>`
       );
     }
   }
@@ -457,7 +457,7 @@ export function renderSheetPageCanvas(
 
     if (sheet.showCutGuides) {
       ctx.save();
-      ctx.strokeStyle = '#CBD5E1';
+      ctx.strokeStyle = '#D4D4D4';
       ctx.lineWidth = Math.max(1, pxPerMm * 0.22);
       ctx.setLineDash([Math.max(2, pxPerMm * 1.4), Math.max(2, pxPerMm * 1.4)]);
       ctx.strokeRect(x, y, cw, ch);

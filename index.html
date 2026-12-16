@@ -2,19 +2,104 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GlyphPress — Batch Barcode, QR &amp; Data Matrix Studio</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>GlyphPress – Batch Data Matrix, QR &amp; Barcode Generator</title>
     <meta
       name="description"
-      content="Convert CSV files or newline-separated text batches into Data Matrix, QR codes, and 1D barcodes formatted as A4/A5 print sheets, a single combined image, or individual images."
+      content="Convert CSV files or newline-separated lists into Data Matrix, QR codes, and 1D barcodes. Export A4/A5 PDF sheets, combined PNG/SVG, or ZIP."
     />
-    <meta property="og:title" content="GlyphPress — Batch Barcode, QR &amp; Data Matrix Studio" />
+    <meta
+      name="keywords"
+      content="batch barcode generator, data matrix generator, qr code batch generator, csv to barcode, a4 barcode sheet pdf, a5 qr sheet, code 128, ean-13, upc-a, itf-14, bulk barcode zip"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#111111" />
+    <meta name="author" content="arxalex.com" />
+
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="alternate" type="text/plain" href="./llms.txt" title="LLMs.txt" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GlyphPress" />
+    <meta property="og:title" content="GlyphPress – Batch Data Matrix, QR &amp; Barcode Generator" />
     <meta
       property="og:description"
-      content="Convert CSV files or newline-separated text batches into Data Matrix, QR codes, and 1D barcodes formatted as A4/A5 print sheets, a single combined image, or individual images."
+      content="Convert CSV files or newline-separated lists into Data Matrix, QR codes, and 1D barcodes. Export A4/A5 PDF sheets, combined PNG/SVG, or ZIP."
     />
-    <meta property="og:type" content="website" />
+
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GlyphPress – Batch Data Matrix, QR &amp; Barcode Generator" />
+    <meta
+      name="twitter:description"
+      content="Convert CSV files or newline-separated lists into Data Matrix, QR codes, and 1D barcodes. Export A4/A5 PDF sheets, combined PNG/SVG, or ZIP."
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "GlyphPress",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript",
+            "description": "Convert CSV files or newline-separated lists into Data Matrix, QR codes, and 1D barcodes. Export A4/A5 PDF sheets, combined PNG/SVG, or individual PNG/SVG ZIP archives.",
+            "featureList": [
+              "Batch Data Matrix, QR Code, Code 128, Code 39, EAN-13, UPC-A, and ITF-14 generation",
+              "CSV/TSV/TXT upload with column mapping and newline-separated text input",
+              "Multi-page A4, A5, A6, US Letter, US Legal, and 4x6 thermal PDF and PNG print sheets",
+              "Single combined composite PNG/SVG image export",
+              "Individual PNG/SVG file per code ZIP export",
+              "100% client-side local processing"
+            ],
+            "creator": {
+              "@type": "Organization",
+              "name": "arxalex",
+              "url": "https://arxalex.com"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I generate multiple Data Matrix, QR codes, or barcodes at once?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Paste one number or text value per line in the Data tab or upload a CSV/TSV/TXT file and pick the code and caption columns. Configure symbology, size in millimeters or pixels, and page layout in Settings, then download PDF, PNG, SVG, or ZIP from Export."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What print sheet and image export formats are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "GlyphPress formats batches into A4, A5, A6, US Letter, US Legal, and 4x6 inch thermal label PDF or PNG print sheets with cut guides, one single combined PNG or SVG image, or individual PNG/SVG files per code bundled as a ZIP archive."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is my CSV or serial number data uploaded to a server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. GlyphPress generates all barcodes, QR codes, Data Matrix symbols, PDFs, and ZIP archives entirely inside your browser."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,7 +107,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F4F5F7] text-[#0F172A] antialiased selection:bg-[#1D4ED8]/15 selection:text-[#1E3A8A]">
+  <body class="bg-[#F5F5F5] text-[#111111] antialiased selection:bg-neutral-900/15 selection:text-neutral-950">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

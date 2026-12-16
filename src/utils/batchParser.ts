@@ -191,7 +191,7 @@ export function extractItemsFromCsv(
 /**
  * Produces a filesystem-safe filename for single-image exports.
  */
-export function sanitizeFileName(value: string, index: number, ext: 'png' | 'svg'): string {
+export function sanitizeFileName(value: string, index: number, ext: 'png' | 'jpg' | 'svg'): string {
   const padded = String(index + 1).padStart(3, '0');
   const cleaned = value
     .replace(/[^a-zA-Z0-9._-]+/g, '_')

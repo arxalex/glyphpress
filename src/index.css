@@ -6,10 +6,15 @@
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
+  html,
+  body {
+    touch-action: manipulation;
+  }
+
   body {
     font-family: var(--font-sans);
-    background-color: #f4f5f7;
-    color: #0f172a;
+    background-color: #f5f5f5;
+    color: #111111;
   }
 
   code,
@@ -17,21 +22,29 @@
   .font-mono {
     font-family: var(--font-mono);
   }
+
+  /* Prevent iOS Safari automatic zoom on input/select/textarea focus */
+  input:not([type="checkbox"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp custom range sliders */
-input[type="range"] {
-  accent-color: #1d4ed8;
+/* Monochrome controls */
+input[type="range"],
+input[type="checkbox"] {
+  accent-color: #111111;
 }
 
-/* Subtle architectural drafting dot grid for preview desk */
+/* Subtle neutral dot grid for preview canvas */
 .desk-grid {
-  background-color: #eceff3;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-color: #efefef;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 

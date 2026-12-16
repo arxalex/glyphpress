@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DataMatrixLogo } from './components/DataMatrixLogo';
 import { DataSectionView } from './components/DataSectionView';
 import { PreviewCanvas } from './components/PreviewCanvas';
 import { SettingsSectionView } from './components/SettingsSectionView';
@@ -16,19 +17,15 @@ import type {
   PresetConfig,
   SheetSettings,
 } from './types/batch';
-import { renderSheetPageCanvas } from './utils/barcodeRenderer';
 import {
   extractItemsFromCsv,
   parseCsvString,
   parseMultilineText,
-  SAMPLE_BATCHES,
-  SAMPLE_CSV_CONTENT,
 } from './utils/batchParser';
 import {
   exportAllSingleZip,
   exportCombinedImage,
   exportSheetPdf,
-  exportSheetPngs,
   exportSingleItem,
 } from './utils/exportEngine';
 import {
@@ -55,6 +52,8 @@ const DEFAULT_CODE_SETTINGS: CodeSettings = {
 const DEFAULT_SHEET_SETTINGS: SheetSettings = {
   paperId: 'a4',
   orientation: 'portrait',
+  customWidthMm: 100,
+  customHeightMm: 150,
   marginMm: 12,
   gapXMm: 6,
   gapYMm: 6,
@@ -67,6 +66,7 @@ const DEFAULT_COMBINED_SETTINGS: CombinedSettings = {
   gapPx: 20,
   paddingPx: 28,
   background: 'white',
+  format: 'png',
 };
 
 const DEFAULT_SINGLE_SETTINGS: { format: ExportImageFormat; background: BackgroundStyle } = {
@@ -78,9 +78,9 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('data');
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
-  // Input state
+  // Input state (starts empty — no preloaded data)
   const [inputMode, setInputMode] = useState<InputMode>('text');
-  const [rawText, setRawText] = useState<string>(SAMPLE_BATCHES.serials.text);
+  const [rawText, setRawText] = useState<string>('');
   const [deduplicate, setDeduplicate] = useState<boolean>(false);
 
   const [csvData, setCsvData] = useState<ParsedCsvData | null>(null);
@@ -100,7 +100,6 @@ export default function App() {
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgressText, setExportProgressText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [printDataUrls, setPrintDataUrls] = useState<string[]>([]);
   const noticeTimerRef = useRef<number | null>(null);
 
   const showNotice = useCallback((msg: string) => {
@@ -114,6 +113,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const canonicalHref = window.location.origin + window.location.pathname;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = canonicalHref;
+
+    let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    ogUrl.content = canonicalHref;
+
     return () => {
       if (noticeTimerRef.current) {
         window.clearTimeout(noticeTimerRef.current);
@@ -244,8 +260,8 @@ export default function App() {
         await exportSheetPdf(sheetPlan, code, sheet);
         showNotice(`Exported ${sheetPlan.totalPages}-page PDF sheet`);
       } else if (outputMode === 'combined') {
-        await exportCombinedImage(combinedPlan, code, combined, 'png');
-        showNotice('Downloaded combined PNG image');
+        await exportCombinedImage(combinedPlan, code, combined, combined.format);
+        showNotice(`Downloaded combined ${combined.format.toUpperCase()} image`);
       } else if (items.length === 1) {
         await exportSingleItem(items[0], code, single.format, single.background);
         showNotice(`Downloaded ${single.format.toUpperCase()} image`);
@@ -267,36 +283,6 @@ export default function App() {
     }
   }, [items, isExporting, outputMode, sheetPlan, code, sheet, combinedPlan, combined, single, showNotice]);
 
-  const handleSecondaryExportPng = useCallback(async () => {
-    if (items.length === 0 || isExporting) return;
-    setIsExporting(true);
-    setExportProgressText('Rendering PNG…');
-    try {
-      await exportSheetPngs(sheetPlan, code, sheet);
-      showNotice(
-        sheetPlan.totalPages > 1
-          ? `Downloaded ZIP with ${sheetPlan.totalPages} PNG sheets`
-          : 'Downloaded PNG sheet'
-      );
-    } finally {
-      setIsExporting(false);
-      setExportProgressText(null);
-    }
-  }, [items.length, isExporting, sheetPlan, code, sheet, showNotice]);
-
-  const handleSecondaryExportSvg = useCallback(async () => {
-    if (items.length === 0 || isExporting) return;
-    setIsExporting(true);
-    setExportProgressText('Building SVG…');
-    try {
-      await exportCombinedImage(combinedPlan, code, combined, 'svg');
-      showNotice('Downloaded combined SVG image');
-    } finally {
-      setIsExporting(false);
-      setExportProgressText(null);
-    }
-  }, [items.length, isExporting, combinedPlan, code, combined, showNotice]);
-
   const handleDownloadSingleItem = useCallback(
     async (item: BatchItem, format: ExportImageFormat) => {
       await exportSingleItem(item, code, format, single.background);
@@ -305,33 +291,18 @@ export default function App() {
     [code, single.background, showNotice]
   );
 
-  const handlePrintSheets = useCallback(() => {
-    if (items.length === 0) return;
-    const urls: string[] = [];
-    const printDpi = Math.min(200, code.dpi);
-    for (let p = 0; p < sheetPlan.totalPages; p++) {
-      const canvas = renderSheetPageCanvas(sheetPlan, p, code, sheet, printDpi);
-      urls.push(canvas.toDataURL('image/png'));
-    }
-    setPrintDataUrls(urls);
-    window.setTimeout(() => {
-      window.print();
-    }, 120);
-  }, [items.length, sheetPlan, code, sheet]);
-
   return (
-    <div className="min-h-screen bg-[#F4F5F7] text-[#0F172A]">
+    <div className="flex min-h-screen flex-col bg-[#F5F5F5] pt-14 text-[#111111]">
       <TopBar
         activeView={activeView}
         onChangeView={setActiveView}
-        itemCount={items.length}
-        errorCount={errorCount}
-        outputMode={outputMode}
-        singleFormat={single.format}
-        isExporting={isExporting}
-        exportProgressText={exportProgressText}
-        onPrimaryExport={handlePrimaryExport}
       />
+
+      <h1 className="sr-only">
+        GlyphPress — Batch Data Matrix, QR Code, and Barcode Generator
+      </h1>
+
+      <div className="flex flex-1 flex-col">
 
       {activeView === 'data' && (
         <DataSectionView
@@ -358,6 +329,10 @@ export default function App() {
           singleFormat={single.format}
           onRemoveItem={handleRemoveItem}
           onDownloadItem={handleDownloadSingleItem}
+          onNext={() => {
+            setActiveView('settings');
+            window.scrollTo({ top: 0 });
+          }}
         />
       )}
 
@@ -395,11 +370,15 @@ export default function App() {
             setSingle((prev) => ({ ...prev, ...patch }));
           }}
           onGoToData={() => setActiveView('data')}
+          onNext={() => {
+            setActiveView('preview');
+            window.scrollTo({ top: 0 });
+          }}
         />
       )}
 
       {activeView === 'preview' && (
-        <main className="flex flex-col">
+        <main className="flex flex-1 flex-col">
           <PreviewCanvas
             items={items}
             errorCount={errorCount}
@@ -412,51 +391,49 @@ export default function App() {
             single={single}
             currentPage={currentPage}
             onChangePage={setCurrentPage}
-            onLoadSample={() => {
-              if (inputMode === 'csv') {
-                handleLoadCsvText(SAMPLE_CSV_CONTENT, 'warehouse_inventory.csv');
-              } else {
-                setInputMode('text');
-                setRawText(SAMPLE_BATCHES.serials.text);
-              }
-            }}
             onOpenData={() => setActiveView('data')}
             onOpenSettings={() => setActiveView('settings')}
+            onPrimaryExport={handlePrimaryExport}
             onDownloadSingleItem={handleDownloadSingleItem}
-            onSecondaryExportPng={handleSecondaryExportPng}
-            onSecondaryExportSvg={handleSecondaryExportSvg}
-            onPrintSheets={handlePrintSheets}
             isExporting={isExporting}
+            exportProgressText={exportProgressText}
           />
         </main>
       )}
+      </div>
+
+      <footer className="no-print border-t border-neutral-200 bg-white">
+        <div className="mx-auto flex w-full max-w-[1380px] flex-col gap-3 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-start gap-3">
+            <DataMatrixLogo className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-neutral-950">GlyphPress</p>
+              <p className="max-w-xl text-xs leading-relaxed text-neutral-500">
+                Free browser-based batch generator for Data Matrix, QR codes, and 1D barcodes from
+                CSV files or text lists—export to A4/A5 PDF sheets, combined PNG/SVG, or ZIP.
+              </p>
+            </div>
+          </div>
+
+          <a
+            href="https://arxalex.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-mono text-xs text-neutral-500 transition-colors hover:text-neutral-950 whitespace-nowrap sm:self-center"
+          >
+            arxalex.com
+          </a>
+        </div>
+      </footer>
 
       {/* Subtle transient feedback banner */}
       {notice && (
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-4 right-4 z-40 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg"
+          className="no-print fixed bottom-4 right-4 z-40 rounded-lg border border-neutral-800 bg-neutral-950 px-4 py-2.5 text-xs font-medium text-white shadow-lg"
         >
           {notice}
-        </div>
-      )}
-
-      {/* Print-only sheets container */}
-      {printDataUrls.length > 0 && (
-        <div className="hidden print:block">
-          {printDataUrls.map((src, idx) => (
-            <div
-              key={idx}
-              style={{ pageBreakAfter: idx < printDataUrls.length - 1 ? 'always' : 'auto' }}
-            >
-              <img
-                src={src}
-                alt={`Print sheet page ${idx + 1}`}
-                style={{ width: '100%', height: 'auto', display: 'block' }}
-              />
-            </div>
-          ))}
         </div>
       )}
     </div>
