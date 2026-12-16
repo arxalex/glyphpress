@@ -1,0 +1,6 @@
+{
+  "name": "GlyphPress — Batch Barcode, QR & Data Matrix Studio",
+  "description": "Convert CSV files or newline-separated text batches into Data Matrix, QR codes, and 1D barcodes formatted as A4/A5 print sheets, a single combined image, or individual images.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
